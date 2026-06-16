@@ -3,6 +3,11 @@ const ts = @import("tree_sitter");
 const Parse = @import("Parse.zig");
 const html = @import("html_elements.zig");
 
+/// Static HTML element knowledge used by the semantic validation pass.
+/// Re-exported so consumers (and tests) can reach element classification
+/// helpers without depending on the module layout.
+pub const elements = html;
+
 const AllocError = std.mem.Allocator.Error;
 
 /// Severity level of a diagnostic message.

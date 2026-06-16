@@ -294,11 +294,11 @@ test "semantic: known elements are valid" {
     try testing.expectEqual(@as(usize, 0), diags.items.len);
 }
 
-test "semantic: components and custom elements are not html-validated" {
+test "semantic: components are not html-validated" {
     const allocator = std.testing.allocator;
     var diags = try validateSource(allocator,
         \\pub fn Page(a: zx.Allocator) zx.Component {
-        \\    return (<div><Foo /><ns.Bar /><my-widget></my-widget></div>);
+        \\    return (<div><Foo /><ns.Bar /></div>);
         \\}
         \\const zx = @import("zx");
     );
@@ -306,6 +306,18 @@ test "semantic: components and custom elements are not html-validated" {
 
     try testing.expect(!diags.hasErrors());
     try testing.expect(!hasMessage(diags, "not a valid HTML element"));
+}
+
+test "semantic: custom-element and component classification" {
+    // Hyphenated custom elements and namespaced/uppercase components are not
+    // subject to HTML element-name validation. (Tested directly because the
+    // ZX grammar does not yet parse hyphenated tag names inline.)
+    try testing.expect(Validate.elements.isCustomOrComponent("my-widget"));
+    try testing.expect(Validate.elements.isCustomOrComponent("Foo"));
+    try testing.expect(Validate.elements.isCustomOrComponent("ns.Bar"));
+    try testing.expect(Validate.elements.isCustomOrComponent("fragment"));
+    try testing.expect(!Validate.elements.isCustomOrComponent("div"));
+    try testing.expect(!Validate.elements.isCustomOrComponent("blah"));
 }
 
 test "semantic: fragment is not html-validated" {
@@ -434,15 +446,3 @@ const testing = std.testing;
 const zx = @import("zx");
 const Parser = zx.Parse;
 const Validate = zx.Validate;
-
-test "TMPDBG comp" {
-    const allocator = std.testing.allocator;
-    var diags = try validateSource(allocator,
-        \\pub fn Page(a: zx.Allocator) zx.Component {
-        \\    return (<div><Foo /><ns.Bar /><my-widget></my-widget></div>);
-        \\}
-        \\const zx = @import("zx");
-    );
-    defer diags.deinit();
-    for (diags.items) |d| std.debug.print("DIAG[{s}]: {s}\n", .{@tagName(d.severity), d.message});
-}
