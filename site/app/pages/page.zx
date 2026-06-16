@@ -659,7 +659,7 @@ fn BenchmarksSection(allocator: zx.Allocator, props: BenchmarksSectionProps) zx.
                     )}
                 </div>
                 <div class="benchmarks-panels">
-                    {for (props.tabs) |tab| (BenchmarksPanel(allocator, tab))}
+                    {for (props.tabs) |tab| ()}
                 </div>
                 {if (props.run_url.len > 0) (
                     <div class="benchmarks-run-meta">
@@ -962,7 +962,7 @@ fn CodeWindowTabs(allocator: zx.Allocator, props: CodeWindowTabsProps) zx.Compon
                 {if (props.title.len > 0) (<div class="code-example-title">{props.title}</div>)}
             </div>
             <div class="code-example-panels">
-                {for (props.tabs) |tab| (renderTabPanel(allocator, props.source, tab))}
+                {for (props.tabs) |tab| ()}
             </div>
         </div>
     );

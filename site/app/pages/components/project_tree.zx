@@ -137,7 +137,7 @@ const FileIconProps = struct {
 
 fn FileIcon(allocator: zx.Allocator, props: FileIconProps) zx.Component {
     const ext = getExtension(props.name);
-    
+
     if (std.mem.eql(u8, ext, ".zig") or std.mem.eql(u8, ext, ".zon")) {
         return icons.ZigFileIcon(allocator);
     } else if (std.mem.eql(u8, ext, ".zx")) {

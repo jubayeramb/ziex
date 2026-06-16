@@ -129,8 +129,7 @@ fn handleSubmit(ctx: zx.server.Action) void {
 
     std.log.info("server form handler username: {s}", .{data.username});
 
-
-// _ = data;
+    // _ = data;
 
     //   const mformdata = ctx.request.multiFormData();
     //   const v = mformdata.get("name: []const u8");
@@ -148,13 +147,12 @@ const FormData = struct {
 fn typedform(ctx: zx.server.Action) void {
     const data = ctx.data(FormData);
 
-    std.log.info("server form handler name: {s}, id: {d}", .{data.name, data.id});
+    std.log.info("server form handler name: {s}, id: {d}", .{ data.name, data.id });
 }
-
 
 // This should be a server action
 fn directtypedform(data: FormData) void {
-    std.log.info("server form handler name: {s}, id: {d}", .{data.name, data.id});
+    std.log.info("server form handler name: {s}, id: {d}", .{ data.name, data.id });
 }
 
 pub const options: zx.PageOptions = .{

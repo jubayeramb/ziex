@@ -20,7 +20,7 @@ pub fn Page(ctx: zx.PageContext) zx.Component {
             <script @escaping={.none}>
                 {@embedFile("scripts/split.js")}
             </script>
-            <script type="module" src="/assets/playground/editor.js"/>
+            <script type="module" src="/assets/playground/editor.js" />
         </div>
     );
 }
@@ -28,7 +28,7 @@ pub fn Page(ctx: zx.PageContext) zx.Component {
 // ── Top Navigation Component ──
 pub fn TopNavigation(ctx: *zx.ComponentCtx(struct {})) zx.Component {
     return (
-        <nav @allocator={ctx.allocator}  class="pg-nav">
+        <nav @allocator={ctx.allocator} class="pg-nav">
             <div class="pg-nav-left">
                 <a href="/" class="pg-nav-logo">Ziex</a>
                 <div class="pg-nav-links">
@@ -58,7 +58,7 @@ pub fn TopNavigation(ctx: *zx.ComponentCtx(struct {})) zx.Component {
 // ── Editor Pane Component ──
 pub fn EditorPane(ctx: *zx.ComponentCtx(struct {})) zx.Component {
     return (
-        <div @allocator={ctx.allocator}  class="pg-editor" id="pg-editor" style="flex: 1 1 55%;">
+        <div @allocator={ctx.allocator} class="pg-editor" id="pg-editor" style="flex: 1 1 55%;">
             <div class="pg-tabs" id="pg-tabs">
                 <button class="pg-tab pg-tab--active" data-file="page.zx" id="pg-tab-0">
                     <span class="pg-tab-icon type-zx"><AllFileIcons /></span>
@@ -75,8 +75,7 @@ pub fn EditorPane(ctx: *zx.ComponentCtx(struct {})) zx.Component {
             <template id="pg-icons-template">
                 <AllFileIcons />
             </template>
-            <div class="pg-code" id="pg-code-area">
-            </div>
+            <div class="pg-code" id="pg-code-area"> </div>
         </div>
     );
 }
@@ -84,7 +83,7 @@ pub fn EditorPane(ctx: *zx.ComponentCtx(struct {})) zx.Component {
 // ── Preview Pane Component ──
 pub fn PreviewPane(ctx: *zx.ComponentCtx(struct {})) zx.Component {
     return (
-        <div  @allocator={ctx.allocator} class="pg-preview terminal-collapsed" id="pg-preview" style="flex: 1 1 45%;">
+        <div @allocator={ctx.allocator} class="pg-preview terminal-collapsed" id="pg-preview" style="flex: 1 1 45%;">
             <div class="pg-browser" id="pg-browser">
                 <BrowserToolbar />
                 <div class="pg-browser-viewport" id="pg-browser-viewport">
@@ -119,7 +118,7 @@ pub fn PreviewPane(ctx: *zx.ComponentCtx(struct {})) zx.Component {
 // ── Status Bar Component ──
 pub fn StatusBar(ctx: *zx.ComponentCtx(struct {})) zx.Component {
     return (
-        <div @allocator={ctx.allocator}  class="pg-status">
+        <div @allocator={ctx.allocator} class="pg-status">
             <div class="pg-status-left">
                 <span class="pg-status-item">⚡ Ziex Playground</span>
                 <span class="pg-status-item">Ln 1, Col 1</span>
@@ -171,7 +170,7 @@ fn handleRunClick(ctx: zx.client.Event) void {
 
     const c = zx.client.Console.init();
     c.log(.{editor_container.ref});
-    
+
     const inner_text: []const u8 = editor_container.ref.getAlloc(zx.client.js.String, zx.allocator, "innerText") catch "NA";
     std.log.info("Run clicked {s}", .{inner_text});
 

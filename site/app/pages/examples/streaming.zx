@@ -58,9 +58,11 @@ const ButtonProps = struct { title: []const u8 = "Click Me", class: []const u8 =
 
 fn Button(allocator: zx.Allocator, props: ButtonProps) zx.Component {
     return (
-        <button @allocator={allocator} class={props.class}>{props.title} <span>
-             ZX
-        </span> </button>
+        <button @allocator={allocator} class={props.class}>
+            {props.title} <span>
+                ZX
+            </span> 
+        </button>
     );
 }
 

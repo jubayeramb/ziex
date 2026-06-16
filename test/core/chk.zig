@@ -241,8 +241,208 @@ test "hasErrors empty" {
     try testing.expect(!diags.hasErrors());
 }
 
+// ---------------------------------------------------------------------------
+// Semantic HTML validation
+// ---------------------------------------------------------------------------
+
+/// Parse `source`, validate it, and return the diagnostics. Caller must
+/// `deinit()` the returned list. The `Parse` is freed before returning since
+/// diagnostics own their own (heap-allocated) messages.
+fn validateSource(allocator: std.mem.Allocator, source: [:0]const u8) !Validate.DiagnosticList {
+    var parse_result = try Parser.parse(allocator, source, .zx);
+    defer parse_result.deinit(allocator);
+    return Validate.validate(allocator, &parse_result);
+}
+
+/// Count diagnostics whose message contains `needle`.
+fn countWithMessage(diags: Validate.DiagnosticList, needle: []const u8) usize {
+    var n: usize = 0;
+    for (diags.items) |d| {
+        if (std.mem.indexOf(u8, d.message, needle) != null) n += 1;
+    }
+    return n;
+}
+
+fn hasMessage(diags: Validate.DiagnosticList, needle: []const u8) bool {
+    return countWithMessage(diags, needle) > 0;
+}
+
+test "semantic: invalid html tag name" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<blah>hi</blah>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(diags.hasErrors());
+    try testing.expect(hasMessage(diags, "not a valid HTML element"));
+}
+
+test "semantic: known elements are valid" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div><p>ok</p><span>x</span></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expectEqual(@as(usize, 0), diags.items.len);
+}
+
+test "semantic: components and custom elements are not html-validated" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div><Foo /><ns.Bar /><my-widget></my-widget></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(!diags.hasErrors());
+    try testing.expect(!hasMessage(diags, "not a valid HTML element"));
+}
+
+test "semantic: fragment is not html-validated" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<fragment><p>a</p></fragment>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(!diags.hasErrors());
+}
+
+test "semantic: deprecated element" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<center>old</center>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(diags.hasErrors());
+    try testing.expect(hasMessage(diags, "deprecated and unsupported"));
+}
+
+test "semantic: html element cannot self-close" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div><span /></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(diags.hasErrors());
+    try testing.expect(hasMessage(diags, "can't self-close"));
+}
+
+test "semantic: void element self-close is allowed" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div><br /><img src="x.png" /><hr /></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(!diags.hasErrors());
+    try testing.expect(!hasMessage(diags, "can't self-close"));
+}
+
+test "semantic: void element with end tag" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div><br>x</br></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(hasMessage(diags, "void elements have no end tag"));
+}
+
+test "semantic: duplicate attribute is a warning" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div class="a" class="b">x</div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(hasMessage(diags, "duplicate attribute"));
+    // Warnings must not block formatting/compilation.
+    try testing.expect(!diags.hasErrors());
+}
+
+test "semantic: duplicate id is a warning" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div id="x"><span id="x">y</span></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(hasMessage(diags, "duplicate id"));
+    try testing.expect(!diags.hasErrors());
+}
+
+test "semantic: distinct ids are fine" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div id="x"><span id="y">z</span></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+
+    try testing.expect(!hasMessage(diags, "duplicate id"));
+}
+
+test "semantic: skipped when syntax errors present" {
+    const allocator = std.testing.allocator;
+    // Unknown tag <blah> would normally be flagged, but the unclosed tag is a
+    // syntax error, so the semantic pass is skipped to avoid cascading noise.
+    var diags = try validateSource(allocator, "(<blah>)");
+    defer diags.deinit();
+
+    try testing.expect(diags.hasErrors());
+    try testing.expect(!hasMessage(diags, "not a valid HTML element"));
+}
+
 const std = @import("std");
 const testing = std.testing;
 const zx = @import("zx");
 const Parser = zx.Parse;
 const Validate = zx.Validate;
+
+test "TMPDBG comp" {
+    const allocator = std.testing.allocator;
+    var diags = try validateSource(allocator,
+        \\pub fn Page(a: zx.Allocator) zx.Component {
+        \\    return (<div><Foo /><ns.Bar /><my-widget></my-widget></div>);
+        \\}
+        \\const zx = @import("zx");
+    );
+    defer diags.deinit();
+    for (diags.items) |d| std.debug.print("DIAG[{s}]: {s}\n", .{@tagName(d.severity), d.message});
+}

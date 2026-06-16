@@ -6,9 +6,7 @@ fn VersionBadge(allocator: zx.Allocator) zx.Component {
     const release = fetchLatestRelease(allocator);
     const version = if (release) |r| r.version else zx.info.version;
     const url = if (release) |r| r.url else releasesUrl(allocator) orelse zx.info.repository;
-    return (
-        <a @{allocator} class="hero-badge" href={url} target="_blank" rel="noopener noreferrer">v{version}</a>
-    );
+    return (<a @{allocator} class="hero-badge" href={url} target="_blank" rel="noopener noreferrer">v{version}</a>);
 }
 
 const Release = struct {

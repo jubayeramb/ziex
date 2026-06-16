@@ -201,7 +201,6 @@ fn handleDelete(e: *zx.server.Event.Stateful) void {
     task_state.set(task);
 }
 
-
 const S = zx.Style;
 const s = struct {
     const none = S{};

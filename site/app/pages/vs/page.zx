@@ -1,4 +1,3 @@
-
 pub fn Page(ctx: zx.PageContext) zx.Component {
     const allocator = ctx.arena;
     const fastest = bestByRequests();
@@ -161,7 +160,6 @@ const related_projects = [_]RelatedProject{
     .{ .name = "zig-pek", .url = "https://github.com/nektro/zig-pek", .project_type = "Library", .language = "Zig", .description = "Comptime HTML/XML parser and renderer for Zig." },
     .{ .name = "zigomponent", .url = "https://zigomp.prjct.dev/", .project_type = "Library", .language = "Zig", .description = "Component-style HTML generation in pure Zig." },
 };
-
 
 const bench_data = @import("../bench.zon");
 const bench_results = bench_data.results;

@@ -62,8 +62,7 @@ pub fn Sidebar(allocator: zx.Allocator, props: SidebarProps) zx.Component {
                     <div class="top-bar-right">
                         <nav class="top-bar-nav">
                             {for (nav_links) |nav| (
-                                <a link={nav.href} href={nav.href}
-                                    class={if (std.mem.eql(u8, props.active_path, nav.href)) "top-bar-link top-bar-link-active" else "top-bar-link"}>{nav.label}</a>
+                                <a link={nav.href} href={nav.href} class={if (std.mem.eql(u8, props.active_path, nav.href)) "top-bar-link top-bar-link-active" else "top-bar-link"}>{nav.label}</a>
                             )}
                         </nav>
                         <div class="top-bar-actions">

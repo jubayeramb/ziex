@@ -1394,7 +1394,11 @@ fn renderParenthesizedBody(
     var content_node: ?ts.Node = null;
     var is_control_flow = false;
 
-    // Find the content inside the parentheses
+    // Find the content inside the parentheses. Control-flow and HTML
+    // elements take priority because they have dedicated renderers, but any
+    // other named child (e.g. a plain Zig expression like a function call)
+    // is a valid body and must be preserved too.
+    var fallback_node: ?ts.Node = null;
     var i: u32 = 0;
     while (i < child_count) : (i += 1) {
         const child = node.child(i) orelse continue;
@@ -1409,9 +1413,19 @@ fn renderParenthesizedBody(
                 content_node = child;
                 break;
             },
-            else => {},
+            else => {
+                // Skip the surrounding parentheses (anonymous "(" / ")" nodes)
+                // and remember the first real expression as a fallback.
+                if (fallback_node == null and child.isNamed()) {
+                    fallback_node = child;
+                }
+            },
         }
     }
+
+    // No control-flow/HTML body found: render the plain expression instead of
+    // dropping it (which previously produced an empty "()").
+    if (content_node == null) content_node = fallback_node;
 
     // Check for multiline
     const content_start = if (content_node) |c| c.startByte() else node.startByte();
